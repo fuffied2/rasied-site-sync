@@ -29,15 +29,35 @@ export function clean(text) {
     .trim();
 }
 
+const norm = (t) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
 export function toAnnouncement(msg, label) {
   const text = clean(msg.content || "");
   if (!text) return null;
-  const lines = text.split("\n");
+  let lines = text.split("\n");
+  // Si la 1re ligne répète juste le nom du salon (ex. « RP MHA »), on prend la suivante comme titre.
+  if (lines.length > 1 && norm(lines[0]) === norm(label)) {
+    lines.shift();
+    while (lines.length && !lines[0].trim()) lines.shift();
+  }
   let title = lines.shift().trim();
   let body = lines.join("\n").trim();
+  const join = (a, b) => [a, b].filter(Boolean).join("\n");
+
   if (title.length > 90) {
-    body = text;
-    title = title.slice(0, 87).trimEnd() + "…";
+    // Titre trop long : on coupe à la fin de la 1re phrase, sinon sur un mot, sans rien répéter dans le texte.
+    const m = title.match(/^(.{20,140}?[.!?]+)(?:\s+|$)/);
+    if (m && m[1].length <= 140) {
+      const rest = title.slice(m[0].length);
+      title = m[1].replace(/\.+$/, "");
+      body = join(rest, body);
+    } else {
+      let cut = title.lastIndexOf(" ", 90);
+      if (cut < 40) cut = 90;
+      const rest = title.slice(cut).trimStart();
+      title = title.slice(0, cut).trimEnd() + "…";
+      body = join("…" + rest, body);
+    }
   }
   title = title.replace(/[:：]\s*$/, "");
   return { id: msg.id, channel: label, title, body, date: msg.timestamp };
