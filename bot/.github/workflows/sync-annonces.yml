@@ -14,7 +14,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: node bot/sync.mjs
+      - name: Lancer la synchronisation
+        run: |
+          node "$(test -f bot/sync.mjs && echo bot/sync.mjs || echo sync.mjs)"
         env:
           DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
           NEOCITIES_API_KEY: ${{ secrets.NEOCITIES_API_KEY }}
